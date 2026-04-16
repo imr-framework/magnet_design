@@ -1,0 +1,101 @@
+Header
+    Mesh DB "." "mesh"
+    End
+
+    Simulation
+    Max Output Level = 5
+    Coordinate System = Cartesian
+    Simulation Type = Steady State
+    Steady State Max Iterations = 1
+    Output Intervals = 1
+    Post File = "case.vtu"
+    End
+
+    Constants
+    Permeability of Vacuum = 1.25663706e-06
+    End
+
+    !--- Bodies ---
+
+    Body 1
+    Name = "Air"
+    Target Bodies(1) = 1
+    Equation = 1
+    Material = 1
+    End
+Body 2
+    Name = "Magnets"
+    Target Bodies(1) = 2
+    Equation = 1
+    Material = 2
+    Body Force = 1
+    End
+
+    !--- Solvers ---
+
+    Equation 1
+    Name = "MagneticEquations"
+    Active Solvers(2) = 1 2
+    End
+
+    Solver 1
+    Equation = "MGDynamics"
+    Procedure = "MagnetoDynamics" "WhitneyAVSolver"
+    Variable = AV
+
+    Nonlinear System Max Iterations = 50
+    Nonlinear System Convergence Tolerance = 1e-6
+    Newton-Raphson Iteration = Logical True
+
+    Linear System Solver = Iterative
+    Linear System Iterative Method = GCR
+    Linear System GCR Restart = 100
+    Linear System Preconditioning = ILU2
+    Linear System Convergence Tolerance = 1.0e-7
+    Linear System Max Iterations = 2000
+
+    Fix Input Current Density = Logical True
+    Edge Basis = Logical True
+    End
+
+    Solver 2
+    Equation = "MGDynamicsCalc"
+    Procedure = "MagnetoDynamics" "MagnetoDynamicsCalcFields"
+    Potential Variable = AV
+
+    Calculate Magnetic Field Strength = Logical True
+    Calculate Magnetic Flux Density = Logical True
+
+    Linear System Solver = Iterative
+    Linear System Iterative Method = CG
+    Linear System Preconditioning = ILU0
+    Linear System Convergence Tolerance = 1.0e-8
+    Linear System Max Iterations = 300
+    End
+
+    !--- Body Forces ---
+
+    Body Force 1
+    Name = "N52_Magnetization"
+    Magnetization 3 = Real 1154000.0
+    End
+
+    !--- Materials ---
+
+    Material 1
+    Name = "Air"
+    Relative Permeability = 1.0
+    End
+Material 2
+    Name = "Permanent_Magnet"
+    Relative Permeability = 1.05
+    End
+
+    !--- Boundary Conditions ---
+
+    Boundary Condition 1
+    Name = "FarField"
+    Target Boundaries(1) = 1
+    AV = Real 0.0
+    End
+    

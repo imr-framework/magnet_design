@@ -1,0 +1,74 @@
+
+Starting program Elmergrid, compiled on Mar 19 2026
+Elmergrid reading in-line arguments
+Lower dimensional boundaries will be removed
+Materials and boundaries will be renumbered
+Nodes that do not appear in any element will be removed
+Output will be saved to file ./H_magnet/mesh.
+
+Elmergrid loading data:
+-----------------------
+Format chosen using the first line: $MeshFormat
+Gmsh version is 4.1
+Loading mesh in Gmsh format 4.1 from file ./H_magnet/mesh.msh
+Reading 37 entities in 0D
+Reading 58 entities in 1D
+Reading 29 entities in 2D
+Reading 5 entities in 3D
+Allocating for 58133 knots and 324853 elements.
+Leading element dimension is 3
+Body name for physical group 1 is: Air
+Body name for physical group 2 is: Magnets
+Body name for physical group 3 is: Steel_Parts
+Allocating lookup table for tags of size 2003
+Defined 37 0DIM entities with geometric tag range [3 67]
+Defined 58 1DIM entities with geometric tag range [5 105]
+Defined 29 2DIM entities with geometric tag range [25 53]
+Defined 5 3DIM entities with geometric tag range [11 2003]
+   Physical given tag range is [1 3]
+   Physical read tag range is [1 2]
+Physical tag offset for 1D is 0
+Physical tag offset for 0D is 0
+Geometric tag offset for 1D is 53
+Geometric tag offset for 0D is 158
+Reading 58133 nodes in 116 blocks.
+Reading 324853 elements in 2 blocks.
+Mapping mesh tag 11 to physical tag 2 in 3DIM
+Mapping mesh tag 2000 to physical tag 1 in 3DIM
+Moving bulk elements to boundary elements
+Moving boundarynames together with elements
+Leading bulk elementtype is 504
+Trailing bulk elementtype is 504
+No lower dimensional elements present!
+Successfully read the mesh from the Gmsh input file.
+
+Elmergrid creating and manipulating meshes:
+-------------------------------------------
+Removing lower dimensional boundaries
+Maximum elementtype is 504 and dimension 3
+Minimum elementtype is 504 and dimension 3
+Removed 0 (out of 0) less than 2D boundary elements
+All 58133 nodes were used by the mesh elements
+Initial body interval [1,2]
+Numbering of bodies is already ok
+Renumbering of material types completed!
+Bounding box of all nodes in mesh:
+X:[-0.98,0.98] Y:[-0.98,0.98] Z:[-0.98,0.98]
+Calculate Mesh Pieces in mesh:
+There is a single piece in the mesh, so the mesh is conforming.
+
+Elmergrid saving data with method 2:
+-------------------------------------
+Saving mesh in ElmerSolver format to directory ./H_magnet/mesh.
+Saving 58133 coordinates to mesh.nodes.
+Saving 324853 element topologies to mesh.elements.
+Saving boundary elements to mesh.boundary.
+Saving header info to mesh.header.
+Saving names info to mesh.names.
+Saving entities info to entities.sif.
+
+Thank you for using Elmergrid!
+Send bug reports and feature wishes to elmeradm@csc.fi
+[Magnet] GEO exported: ./H_magnet/h_magnet.geo
+[ElmerGrid] ElmerGrid 14 2 ./H_magnet/mesh.msh -autoclean -verbose
+[Simulator] Elmer mesh folder: ./H_magnet/mesh
