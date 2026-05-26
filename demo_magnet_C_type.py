@@ -1,7 +1,7 @@
 from json import scanner
-
 from magnet import Magnet
 import subprocess
+import shutil
 from postprocess import PostProcess
 from simulator import Simulator
 from utils import *
@@ -11,6 +11,12 @@ from utils import *
 yaml_path = "./scanner_configs/scanner_c_type.yaml"
 yaml_config = load_yaml_config(yaml_path)
 out_dir = "./C_magnet"
+
+# Start clean: remove previous output directory contents
+if os.path.exists(out_dir):
+    shutil.rmtree(out_dir)
+os.makedirs(out_dir, exist_ok=True)
+
 mesh_dir = "./C_magnet/mesh"
 geo_file = "c_magnet.geo"
 msh_file = "mesh.msh"

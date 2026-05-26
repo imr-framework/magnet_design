@@ -1,7 +1,0 @@
-Error   : Unknown OpenCASCADE entity of dimension 3 with tag 106
-Error   : './H_magnet/h_magnet.geo', line 17: Could not apply boolean operator
-Error   : Physical volume 1 already exists
-Error   : './H_magnet/h_magnet.geo', line 28: Could not modify physical volume
-Warning : Skipping unknown volume 2000 in physical volume 2
-Error   : './H_magnet/h_magnet.geo', line 30: syntax error (;)
-Warning : Skipping unknown volume 2000 in physical volume 2

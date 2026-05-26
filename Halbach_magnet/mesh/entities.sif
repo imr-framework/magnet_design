@@ -1,0 +1,133 @@
+!------ Skeleton for body section -----
+Body 1
+  Name = Air
+End
+
+Body 2
+  Name = Magnet_00
+End
+
+Body 3
+  Name = Magnet_01
+End
+
+Body 4
+  Name = Magnet_02
+End
+
+Body 5
+  Name = Magnet_03
+End
+
+Body 6
+  Name = Magnet_04
+End
+
+Body 7
+  Name = Magnet_05
+End
+
+Body 8
+  Name = Magnet_06
+End
+
+Body 9
+  Name = Magnet_07
+End
+
+Body 10
+  Name = Magnet_08
+End
+
+Body 11
+  Name = Magnet_09
+End
+
+Body 12
+  Name = Magnet_10
+End
+
+Body 13
+  Name = Magnet_11
+End
+
+Body 14
+  Name = Magnet_12
+End
+
+Body 15
+  Name = Magnet_13
+End
+
+Body 16
+  Name = Magnet_14
+End
+
+Body 17
+  Name = Magnet_15
+End
+
+Body 18
+  Name = Magnet_16
+End
+
+Body 19
+  Name = Magnet_17
+End
+
+Body 20
+  Name = Magnet_18
+End
+
+Body 21
+  Name = Magnet_19
+End
+
+Body 22
+  Name = Magnet_20
+End
+
+Body 23
+  Name = Magnet_21
+End
+
+Body 24
+  Name = Magnet_22
+End
+
+Body 25
+  Name = Magnet_23
+End
+
+Body 26
+  Name = Magnet_24
+End
+
+Body 27
+  Name = Magnet_25
+End
+
+Body 28
+  Name = Magnet_26
+End
+
+Body 29
+  Name = Magnet_27
+End
+
+Body 30
+  Name = Magnet_28
+End
+
+Body 31
+  Name = Magnet_29
+End
+
+Body 32
+  Name = Magnet_30
+End
+
+Body 33
+  Name = Magnet_31
+End
+

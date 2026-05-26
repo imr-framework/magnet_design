@@ -37,10 +37,11 @@ subsystems:
       roi_m: 0.06
     shim_order_supported: 0
     geometry:
-      m_dia: 0.2
-      m_thick: 0.05
-      gap: 0.1
-      segments: 8
+      ring_radius: 0.1
+      magnet_width: 0.0254
+      magnet_depth: 0.0254
+      magnet_length: 0.1016
+      segments: 32.0
     materials:
     - Air
     - Permanent_Magnet

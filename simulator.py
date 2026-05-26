@@ -8,6 +8,7 @@ import numpy as np
 import gmsh
 import re
 import os
+import math
 
 
 class Simulator:
@@ -544,6 +545,7 @@ class Simulator:
         # =====================================================
         air_ids = []
         mag_ids = []
+        mag_groups = []
         steel_ids = []
 
         for name, bid in groups.items():
@@ -553,6 +555,7 @@ class Simulator:
                 air_ids.append(bid)
             elif kind == "magnet":
                 mag_ids.append(bid)
+                mag_groups.append((name, bid))
             elif kind == "steel":
                 steel_ids.append(bid)
 
@@ -572,11 +575,64 @@ class Simulator:
         # YAML PHYSICS
         # =====================================================
         mag_cfg = yaml_cfg.get("subsystems", {}).get("magnet", {})
+        mag_type = str(mag_cfg.get("type", "")).lower()
+        geom_cfg = mag_cfg.get("geometry", {})
 
         mag_strength = (
             mag_cfg.get("magnetization", {})
             .get("magnitude", 1154000.0)
         )
+        mag_direction = (
+            mag_cfg.get("magnetization", {})
+            .get("direction", [0.0, 0.0, 1.0])
+        )
+
+        def unit_vector(vec, fallback):
+            try:
+                arr = np.array(vec, dtype=float)
+            except (TypeError, ValueError):
+                arr = np.array(fallback, dtype=float)
+
+            if arr.size != 3:
+                arr = np.array(fallback, dtype=float)
+
+            nrm = float(np.linalg.norm(arr))
+            if nrm <= 0.0:
+                arr = np.array(fallback, dtype=float)
+                nrm = float(np.linalg.norm(arr))
+
+            return arr / nrm
+
+        def halbach_index(name, fallback):
+            m = re.search(r"(\d+)$", name)
+            if m:
+                return int(m.group(1))
+            return fallback
+
+        def halbach_components(idx, n_segments, phase):
+            theta = 2.0 * math.pi * idx / n_segments
+            angle = phase - 2.0 * theta
+            mx = mag_strength * math.cos(angle)
+            my = mag_strength * math.sin(angle)
+            return mx, my, 0.0
+
+        def permanent_magnet_material(mat_id, name, mx, my, mz):
+            return f"""Material {mat_id}
+    Name = "{name}"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real {mx}
+    Magnetization 2 = Real {my}
+    Magnetization 3 = Real {mz}
+    End"""
+
+        default_dir = unit_vector(mag_direction, [0.0, 0.0, 1.0])
+        halbach_inplane = np.array([default_dir[0], default_dir[1]], dtype=float)
+        if float(np.linalg.norm(halbach_inplane)) <= 0.0:
+            # A Halbach bore field is transverse to the ring axis; keep legacy
+            # axial YAML configs useful by defaulting the dipole axis to +X.
+            halbach_inplane = np.array([1.0, 0.0], dtype=float)
+        halbach_inplane = halbach_inplane / float(np.linalg.norm(halbach_inplane))
+        halbach_phase = math.atan2(float(halbach_inplane[1]), float(halbach_inplane[0]))
 
         # =====================================================
         # HARDCODED 1018 H-B CURVE
@@ -593,6 +649,50 @@ class Simulator:
         8000.0 2.15 \
         15000.0 2.25 \
         30000.0 2.35"""
+
+        halbach_split = mag_type == "halbach" and len(mag_groups) > 1
+        ordered_mag_groups = sorted(
+            mag_groups,
+            key=lambda item: halbach_index(item[0], item[1])
+        )
+
+        material_blocks = [
+            """Material 1
+    Name = "Air"
+    Relative Permeability = 1.0
+    End"""
+        ]
+        magnet_material_ids = {}
+
+        if halbach_split:
+            n_segments = int(geom_cfg.get("segments", len(ordered_mag_groups)))
+            for local_i, (name, bid) in enumerate(ordered_mag_groups, start=1):
+                idx = halbach_index(name, local_i - 1)
+                mat_id = local_i + 1
+                mx, my, mz = halbach_components(idx, n_segments, halbach_phase)
+                magnet_material_ids[name] = mat_id
+                material_blocks.append(
+                    permanent_magnet_material(
+                        mat_id,
+                        f"Permanent_Magnet_{idx:02d}",
+                        mx,
+                        my,
+                        mz
+                    )
+                )
+            steel_mat_id = len(ordered_mag_groups) + 2
+        else:
+            mx, my, mz = default_dir * mag_strength
+            material_blocks.append(
+                permanent_magnet_material(
+                    2,
+                    "Permanent_Magnet",
+                    mx,
+                    my,
+                    mz
+                )
+            )
+            steel_mat_id = 3
 
         # =====================================================
         # BUILD BODY BLOCKS
@@ -612,16 +712,27 @@ class Simulator:
         body_counter += 1
 
         # Magnets
-        body_blocks.append(
-            f"""Body {body_counter}
+        if halbach_split:
+            for name, bid in ordered_mag_groups:
+                body_blocks.append(
+                    f"""Body {body_counter}
+    Name = "{name}"
+    Target Bodies(1) = {bid}
+    Equation = 1
+    Material = {magnet_material_ids[name]}
+    End"""
+                )
+                body_counter += 1
+        else:
+            body_blocks.append(
+                f"""Body {body_counter}
     Name = "Magnets"
     Target Bodies({len(mag_ids)}) = {" ".join(map(str, mag_ids))}
     Equation = 1
     Material = 2
-    Body Force = 1
     End"""
-        )
-        body_counter += 1
+            )
+            body_counter += 1
 
         # Steel (optional)
         steel_present = len(steel_ids) > 0
@@ -631,27 +742,13 @@ class Simulator:
     Name = "Steel_Parts"
     Target Bodies({len(steel_ids)}) = {" ".join(map(str, steel_ids))}
     Equation = 1
-    Material = 3
+    Material = {steel_mat_id}
     End"""
             )
 
-        # =====================================================
-        # MATERIAL BLOCKS
-        # =====================================================
-        material_blocks = [
-            """Material 1
-    Name = "Air"
-    Relative Permeability = 1.0
-    End""",
-            """Material 2
-    Name = "Permanent_Magnet"
-    Relative Permeability = 1.05
-    End"""
-        ]
-
         if steel_present:
             material_blocks.append(
-                f"""Material 3
+                f"""Material {steel_mat_id}
     Name = "Steel_1018"
     ! Non-linear H-B Curve for 1018 Steel
     {hb_curve}
@@ -726,10 +823,7 @@ class Simulator:
 
     !--- Body Forces ---
 
-    Body Force 1
-    Name = "N52_Magnetization"
-    Magnetization 3 = Real {mag_strength}
-    End
+    ! Permanent magnetization is defined in Material blocks.
 
     !--- Materials ---
 

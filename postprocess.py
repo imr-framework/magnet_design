@@ -323,64 +323,68 @@ class PostProcess:
 
 
             # =====================================================
-            # 🔥 NEW: ADD MAGNET GEOMETRY (AIR REMOVED ONLY, ROBUST)
+            # ADD MAGNET GEOMETRY FROM THE RESULT VTU
             # =====================================================
             if mode == "dsv_with_magnet":
 
-                if not hasattr(self, "mesh_file"):
-                    raise RuntimeError("Set self.mesh_file to a .msh/.vtk file")
+                if "GeometryIds" in self.mesh.cell_data:
+                    phys = self.mesh.cell_data["GeometryIds"]
 
-                geo = pv.read(self.mesh_file)
+                    # Air is physical body 1 in the generated Elmer meshes.
+                    structure = self.mesh.extract_cells(phys != 1)
+                    structure_phys = structure.cell_data.get("GeometryIds", np.array([]))
 
-                if "gmsh:physical" not in geo.cell_data:
-                    raise RuntimeError("Missing gmsh:physical in mesh cell data")
+                    if structure.n_cells > 0:
+                        split_magnet_bodies = np.any(structure_phys > 3)
 
-                phys = geo.cell_data["gmsh:physical"]
+                        if split_magnet_bodies:
+                            p.add_mesh(
+                                structure,
+                                color="magenta",
+                                opacity=0.45,
+                                label="magnet segments"
+                            )
 
-                # =====================================================
-                # HARD RULE: REMOVE AIR ONLY
-                # =====================================================
-                geo = geo.extract_cells(phys != 1)
+                        # H/C workflows keep magnets at id 2 and steel at id 3.
+                        elif np.any(structure_phys == 2):
+                            magnet = structure.extract_cells(structure_phys == 2)
+                            if magnet.n_cells > 0:
+                                p.add_mesh(
+                                    magnet,
+                                    color="magenta",
+                                    opacity=0.6,
+                                    label="magnet"
+                                )
 
-                # Re-read after filtering (important in PyVista pipelines)
-                phys = geo.cell_data["gmsh:physical"]
+                        if not split_magnet_bodies and np.any(structure_phys == 3):
+                            steel = structure.extract_cells(structure_phys == 3)
+                            if steel.n_cells > 0:
+                                p.add_mesh(
+                                    steel,
+                                    color="gray",
+                                    opacity=0.4,
+                                    label="steel"
+                                )
 
-                # =====================================================
-                # OPTIONAL VISUAL GROUPING (NO ASSUMPTIONS)
-                # =====================================================
-
-                # Magnet (if exists)
-                if np.any(phys == 2):
-                    magnet = geo.extract_cells(phys == 2)
-                    if magnet.n_cells > 0:
-                        p.add_mesh(
-                            magnet,
-                            color="magenta",
-                            opacity=0.6,
-                            label="magnet"
+                        other_structure = (
+                            ~np.isin(structure_phys, [2, 3])
+                            if not split_magnet_bodies
+                            else np.zeros_like(structure_phys, dtype=bool)
                         )
+                        if np.any(other_structure):
+                            other = structure.extract_cells(other_structure)
+                            if other.n_cells > 0:
+                                p.add_mesh(
+                                    other,
+                                    color="magenta",
+                                    opacity=0.45,
+                                    label="magnet segments"
+                                )
+                    elif self.debug:
+                        print("[PostProcess] No non-air cells found for magnet overlay")
 
-                # Steel (if exists)
-                if np.any(phys == 3):
-                    steel = geo.extract_cells(phys == 3)
-                    if steel.n_cells > 0:
-                        p.add_mesh(
-                            steel,
-                            color="gray",
-                            opacity=0.4,
-                            label="steel"
-                        )
-
-                # =====================================================
-                # FALLBACK: if structure is unconventional (e.g., Halbach)
-                # =====================================================
-                if not np.any(np.isin(phys, [2, 3])):
-                    p.add_mesh(
-                        geo,
-                        color="lightgray",
-                        opacity=0.3,
-                        label="geometry"
-                    )
+                elif self.debug:
+                    print("[PostProcess] Skipping magnet overlay: GeometryIds missing from VTU")
 
         else:
             raise ValueError("mode must be 'full', 'dsv', or 'dsv_with_magnet'")

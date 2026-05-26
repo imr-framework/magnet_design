@@ -28,7 +28,6 @@ Body 2
     Target Bodies(1) = 2
     Equation = 1
     Material = 2
-    Body Force = 1
     End
 Body 3
     Name = "Steel_Parts"
@@ -81,10 +80,7 @@ Body 3
 
     !--- Body Forces ---
 
-    Body Force 1
-    Name = "N52_Magnetization"
-    Magnetization 3 = Real 1154000.0
-    End
+    ! Permanent magnetization is defined in Material blocks.
 
     !--- Materials ---
 
@@ -95,6 +91,9 @@ Body 3
 Material 2
     Name = "Permanent_Magnet"
     Relative Permeability = 1.05
+    Magnetization 1 = Real 0.0
+    Magnetization 2 = Real 0.0
+    Magnetization 3 = Real 1154000.0
     End
 Material 3
     Name = "Steel_1018"

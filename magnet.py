@@ -124,6 +124,24 @@ class Magnet:
                 "bh_curve": mag.get("bh_curve", None)
             }
         }
+
+    @staticmethod
+    def _horizontal_yoke_cutout_depth(g):
+        pct = g.get("horizontal_yoke_cutout_pct", 0.8)
+        pct = pct / 100.0 if pct > 1.0 else pct
+
+        if pct <= 0:
+            raise ValueError("horizontal_yoke_cutout_pct must be positive")
+
+        cutout_depth = g["m_thick"] * pct
+        yoke_t = g["yoke_t"]
+
+        if cutout_depth >= yoke_t:
+            raise ValueError(
+                "horizontal_yoke_cutout_pct produces a cutout deeper than the horizontal yoke thickness"
+            )
+
+        return cutout_depth
     # ======================================================
     # GMSH INIT
     # ======================================================
@@ -156,6 +174,152 @@ class Magnet:
             raise RuntimeError("Magnet validation FAILED")
 
         return True
+
+    def _build_c_type(self, occ, g):
+        m_dia = g["m_dia"]
+        m_thick = g["m_thick"]
+        pole_t = g.get("pole_thick", 0.0)
+        gap = g["gap"]
+        yoke_w = g["yoke_w"]
+        yoke_t = g["yoke_t"]
+        cutout_depth = self._horizontal_yoke_cutout_depth(g)
+
+        r_mag = m_dia / 2.0
+        r_yoke = yoke_w / 2.0
+
+        z_mag = gap/2 + pole_t + m_thick/2
+        z_pole = gap/2 + pole_t/2
+        z_plate = gap/2 + pole_t + m_thick + yoke_t/2
+
+        plate_reach = 2 * r_mag
+        v_height = gap + 2*(pole_t + m_thick + yoke_t)
+        x_wall_center = plate_reach + yoke_t/2
+
+        top_mag = occ.addCylinder(0, 0, z_mag - m_thick/2, 0, 0, m_thick, r_mag)
+        bot_mag = occ.addCylinder(0, 0, -z_mag - m_thick/2, 0, 0, m_thick, r_mag)
+
+        pole = []
+        if pole_t > 0:
+            pole.append(occ.addCylinder(0, 0, z_pole - pole_t/2, 0, 0, pole_t, r_mag))
+            pole.append(occ.addCylinder(0, 0, -z_pole - pole_t/2, 0, 0, pole_t, r_mag))
+
+        def make_plate(zc, top=True):
+            arc = occ.addCylinder(0, 0, zc - yoke_t/2, 0, 0, yoke_t, r_yoke)
+            box = occ.addBox(0, -yoke_w/2, zc - yoke_t/2,
+                             plate_reach, yoke_w, yoke_t)
+            fused, _ = occ.fuse([(3, arc)], [(3, box)])
+            cut_z = zc - yoke_t/2 if top else zc + yoke_t/2 - cutout_depth
+            cut = occ.addCylinder(0, 0, cut_z, 0, 0, cutout_depth, r_mag)
+            plate, _ = occ.cut(fused, [(3, cut)])
+            return plate[0][1]
+
+        top_plate = make_plate(z_plate, top=True)
+        bot_plate = make_plate(-z_plate, top=False)
+
+        wall = occ.addBox(x_wall_center - yoke_t/2,
+                          -yoke_w/2,
+                          -v_height/2,
+                          yoke_t, yoke_w, v_height)
+
+        yoke, _ = occ.fuse([(3, top_plate)],
+                           [(3, bot_plate), (3, wall)])
+
+        parts = {
+            "magnet": [top_mag, bot_mag],
+            "yoke": [yoke[0][1]]
+        }
+
+        if pole:
+            parts["pole"] = pole
+
+        return parts
+
+    def _build_h_type(self, occ, g):
+        m_dia = g["m_dia"]
+        m_thick = g["m_thick"]
+        pole_t = g.get("pole_thick", 0.0)
+        gap = g["gap"]
+        yoke_w = g["yoke_w"]
+        yoke_t = g["yoke_t"]
+        cutout_depth = self._horizontal_yoke_cutout_depth(g)
+
+        r = m_dia / 2.0
+
+        z_mag = gap/2 + pole_t + m_thick/2
+        z_pole = gap/2 + pole_t/2
+
+        leg_height = gap + 2*(pole_t + m_thick) + 2*yoke_t
+        x_offset = r + yoke_t/2
+        bridge_w = 2*r + 2*yoke_t
+
+        left = occ.addBox(-x_offset - yoke_t/2, -yoke_w/2, -leg_height/2,
+                          yoke_t, yoke_w, leg_height)
+
+        right = occ.addBox(x_offset - yoke_t/2, -yoke_w/2, -leg_height/2,
+                           yoke_t, yoke_w, leg_height)
+
+        top_bridge = occ.addBox(-bridge_w/2, -yoke_w/2,
+                                gap/2 + pole_t + m_thick,
+                                bridge_w, yoke_w, yoke_t)
+
+        bot_bridge = occ.addBox(-bridge_w/2, -yoke_w/2,
+                                -gap/2 - pole_t - m_thick - yoke_t,
+                                bridge_w, yoke_w, yoke_t)
+
+        top_cut = occ.addCylinder(0, 0, gap/2 + pole_t + m_thick,
+                                  0, 0, cutout_depth, r)
+        bot_cut = occ.addCylinder(0, 0, -gap/2 - pole_t - m_thick - cutout_depth,
+                                  0, 0, cutout_depth, r)
+        top_bridge = occ.cut([(3, top_bridge)], [(3, top_cut)])[0][0][1]
+        bot_bridge = occ.cut([(3, bot_bridge)], [(3, bot_cut)])[0][0][1]
+
+        yoke, _ = occ.fuse([(3, left)],
+                           [(3, right), (3, top_bridge), (3, bot_bridge)])
+
+        return {
+            "magnet": [
+                occ.addCylinder(0, 0, z_mag - m_thick/2, 0, 0, m_thick, r),
+                occ.addCylinder(0, 0, -z_mag - m_thick/2, 0, 0, m_thick, r),
+            ],
+            "yoke": [yoke[0][1]],
+            "pole": (
+                [occ.addCylinder(0, 0, z_pole - pole_t/2, 0, 0, pole_t, r),
+                 occ.addCylinder(0, 0, -z_pole - pole_t/2, 0, 0, pole_t, r)]
+                if pole_t > 0 else []
+            )
+        }
+
+    def _build_halbach(self, occ, g):
+        ring_radius = g.get("ring_radius", 0.10)
+        magnet_width = g.get("magnet_width", 0.0254)
+        magnet_depth = g.get("magnet_depth", 0.0254)
+        magnet_length = g.get("magnet_length", 0.1016)
+        n = int(g.get("segments", 32))
+
+        tags = []
+
+        for i in range(n):
+            theta = 2.0 * math.pi * i / n
+            tag = occ.addBox(
+                -magnet_depth / 2.0,
+                -magnet_width / 2.0,
+                -magnet_length / 2.0,
+                magnet_depth,
+                magnet_width,
+                magnet_length
+            )
+
+            occ.rotate([(3, tag)], 0, 0, 0, 0, 0, 1, theta)
+            occ.translate(
+                [(3, tag)],
+                ring_radius * math.cos(theta),
+                ring_radius * math.sin(theta),
+                0
+            )
+
+            tags.append(tag)
+
+        return {"magnet": tags}
 
     # ======================================================
     # GEOMETRY BUILD
@@ -307,7 +471,7 @@ class Magnet:
         lines.append('Mesh.CharacteristicLengthMin = 0.003;')
         lines.append('Mesh.CharacteristicLengthMax = 0.05;')
         lines.append('Mesh.MeshSizeFromCurvature = 25;')
-        lines.append('Mesh.Algorithm3D = 10;')  # good but safe
+        lines.append('Mesh.Algorithm3D = 10;')
 
         magnet_ids = []
         steel_ids = []
@@ -323,6 +487,7 @@ class Magnet:
             gap = g["gap"]
             yoke_w = g["yoke_w"]
             yoke_t = g["yoke_t"]
+            cutout_depth = self._horizontal_yoke_cutout_depth(g)
 
             r_mag = m_dia / 2
             r_yoke = yoke_w / 2
@@ -353,6 +518,14 @@ class Magnet:
             lines.append(
                 f'BooleanUnion({tag}) = {{ Volume{{{top_arc}}}; Delete; }}{{ Volume{{{top_box}}}; Delete; }};'
             )
+            top_plate_raw = tag; tag += 1
+
+            lines.append(f'Cylinder({tag}) = {{0,0,{z_top},0,0,{cutout_depth},{r_mag}}};')
+            top_cutout = tag; tag += 1
+
+            lines.append(
+                f'BooleanDifference({tag}) = {{ Volume{{{top_plate_raw}}}; Delete; }}{{ Volume{{{top_cutout}}}; Delete; }};'
+            )
             top_plate = tag; tag += 1
 
             lines.append(f'Cylinder({tag}) = {{0,0,{-z_top-yoke_t},0,0,{yoke_t},{r_yoke}}};')
@@ -363,6 +536,14 @@ class Magnet:
 
             lines.append(
                 f'BooleanUnion({tag}) = {{ Volume{{{bot_arc}}}; Delete; }}{{ Volume{{{bot_box}}}; Delete; }};'
+            )
+            bot_plate_raw = tag; tag += 1
+
+            lines.append(f'Cylinder({tag}) = {{0,0,{-z_top-cutout_depth},0,0,{cutout_depth},{r_mag}}};')
+            bot_cutout = tag; tag += 1
+
+            lines.append(
+                f'BooleanDifference({tag}) = {{ Volume{{{bot_plate_raw}}}; Delete; }}{{ Volume{{{bot_cutout}}}; Delete; }};'
             )
             bot_plate = tag; tag += 1
 
@@ -378,6 +559,9 @@ class Magnet:
 
             size = yoke_w + gap + m_thick + 0.2
 
+        # =====================================================
+        # H-TYPE (FIXED, NO FRAGMENTS, NO BROKEN IDS)
+        # =====================================================
         elif mtype == "h_type":
 
             m_dia   = g["m_dia"]
@@ -386,17 +570,17 @@ class Magnet:
             gap     = g["gap"]
             yoke_w  = g["yoke_w"]
             yoke_t  = g["yoke_t"]
+            cutout_depth = self._horizontal_yoke_cutout_depth(g)
 
             r = m_dia / 2.0
             z_gap = gap / 2.0
-
-            eps = 1e-3  # IMPORTANT: larger than before (stability fix)
+            eps = 1e-3
 
             magnet_ids = []
             steel_ids  = []
 
             # -----------------------------
-            # Magnets
+            # MAGNETS (always valid standalone volumes)
             # -----------------------------
             z_top_mag = z_gap + pole_t + eps
             z_bot_mag = -z_gap - pole_t - m_thick - eps
@@ -408,96 +592,158 @@ class Magnet:
             tag = 100
 
             # -----------------------------
-            # POLES (KEEP AS SEPARATE ENTITIES)
+            # POLES (NO BOOLEAN OPERATIONS)
             # -----------------------------
-            pole_tags = []
             if pole_t > 0:
                 lines.append(f'Cylinder({tag}) = {{0,0,{z_gap+eps},0,0,{pole_t},{r}}};')
-                pole_tags.append(tag); tag += 1
+                steel_ids.append(tag)
+                tag += 1
 
                 lines.append(f'Cylinder({tag}) = {{0,0,{-z_gap-pole_t-eps},0,0,{pole_t},{r}}};')
-                pole_tags.append(tag); tag += 1
+                steel_ids.append(tag)
+                tag += 1
 
             # -----------------------------
-            # YOKE (MAKE IT ONE CLOSED FRAME FIRST)
+            # YOKE (DO NOT UNION OR FRAGMENT)
             # -----------------------------
             zmin = z_bot_mag - yoke_t
             zmax = z_top_mag + m_thick + yoke_t
-            h = zmax - zmin
 
             # left
-            lines.append(f'Box({tag}) = {{{-r-yoke_t},{-yoke_w/2},{zmin},{yoke_t},{yoke_w},{h}}};')
-            steel_ids.append(tag); tag += 1
+            lines.append(f'Box({tag}) = {{{-r-yoke_t},{-yoke_w/2},{zmin},{yoke_t},{yoke_w},{zmax-zmin}}};')
+            steel_ids.append(tag)
+            tag += 1
 
             # right
-            lines.append(f'Box({tag}) = {{{r},{-yoke_w/2},{zmin},{yoke_t},{yoke_w},{h}}};')
-            steel_ids.append(tag); tag += 1
+            lines.append(f'Box({tag}) = {{{r},{-yoke_w/2},{zmin},{yoke_t},{yoke_w},{zmax-zmin}}};')
+            steel_ids.append(tag)
+            tag += 1
 
-            # top bridge
+            # top
             lines.append(f'Box({tag}) = {{{-r},{-yoke_w/2},{z_top_mag+m_thick},{2*r},{yoke_w},{yoke_t}}};')
-            steel_ids.append(tag); tag += 1
+            top_bridge_raw = tag
+            tag += 1
 
-            # bottom bridge
-            lines.append(f'Box({tag}) = {{{-r},{-yoke_w/2},{z_bot_mag-yoke_t},{2*r},{yoke_w},{yoke_t}}};')
-            steel_ids.append(tag); tag += 1
+            lines.append(f'Cylinder({tag}) = {{0,0,{z_top_mag+m_thick},0,0,{cutout_depth},{r}}};')
+            top_cutout = tag
+            tag += 1
 
-            # -----------------------------
-            # CRITICAL FIX: fragment steel ONLY (not full union)
-            # -----------------------------
-            all_steel = pole_tags + steel_ids
-            steel_str = ",".join(map(str, all_steel))
-
-            # lines.append(
-                # f'BooleanFragments{{ Volume{{{steel_str}}}; Delete; }}{{ }};'
-            # )
             lines.append(
-                f'Physical Volume("Steel_Parts") = {{{",".join(map(str, steel_ids))}}};'
+                f'BooleanDifference({tag}) = {{ Volume{{{top_bridge_raw}}}; Delete; }}{{ Volume{{{top_cutout}}}; Delete; }};'
             )
-            
+            steel_ids.append(tag)
+            tag += 1
 
-            # After fragmenting, use NEW ids (important!)
-            steel_ids = [tag]  # single fragment group
+            # bottom
+            lines.append(f'Box({tag}) = {{{-r},{-yoke_w/2},{z_bot_mag-yoke_t},{2*r},{yoke_w},{yoke_t}}};')
+            bot_bridge_raw = tag
+            tag += 1
+
+            lines.append(f'Cylinder({tag}) = {{0,0,{z_bot_mag-cutout_depth},0,0,{cutout_depth},{r}}};')
+            bot_cutout = tag
+            tag += 1
+
+            lines.append(
+                f'BooleanDifference({tag}) = {{ Volume{{{bot_bridge_raw}}}; Delete; }}{{ Volume{{{bot_cutout}}}; Delete; }};'
+            )
+            steel_ids.append(tag)
+            tag += 1
 
             size = yoke_w + gap + m_thick + 0.5
 
-
-
+        # =====================================================
+        # HALBACH (UNCHANGED)
+        # =====================================================
         elif mtype == "halbach":
 
-            radius = g.get("radius", 0.15)
-            length = g.get("length", 0.25)
-            n = g.get("segments", 8)
-            bt = g.get("block_t", 0.02)
+            ring_radius   = g.get("ring_radius", 0.10)        # m, bore center to magnet center
+            magnet_width  = g.get("magnet_width", 0.0254)     # m, tangential (1 inch default)
+            magnet_depth  = g.get("magnet_depth", 0.0254)     # m, radial (1 inch default)
+            magnet_length = g.get("magnet_length", 0.1016)    # m, axial (4 inch default)
+            n             = int(g.get("segments", 32))
 
-            bw = 2 * math.pi * radius / n * 0.9
-
+            magnet_ids = []
             tag = 10
+            point_tag = 10000
+            line_tag = 20000
+            surface_tag = 30000
+            loop_tag = 40000
 
             for i in range(n):
-                theta = 2 * math.pi * i / n
 
-                lines.append(
-                    f'Box({tag}) = {{-{bt/2},{-bw/2},{-length/2},{bt},{bw},{length}}};'
-                )
+                theta = 2.0 * math.pi * i / n
 
-                lines.append(
-                    f'Rotate {{0,0,0,0,0,1,{theta}}} {{ Volume{{{tag}}}; }};'
-                )
+                cx = ring_radius * math.cos(theta)
+                cy = ring_radius * math.sin(theta)
 
-                lines.append(
-                    f'Translate {{{radius*math.cos(theta)},{radius*math.sin(theta)},0}} {{ Volume{{{tag}}}; }};'
+                radial = (math.cos(theta), math.sin(theta))
+                tangent = (-math.sin(theta), math.cos(theta))
+                z0 = -magnet_length / 2.0
+                z1 = magnet_length / 2.0
+
+                corners = []
+                for z in (z0, z1):
+                    for sr, st in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                        x = (
+                            cx
+                            + sr * magnet_depth * radial[0] / 2.0
+                            + st * magnet_width * tangent[0] / 2.0
+                        )
+                        y = (
+                            cy
+                            + sr * magnet_depth * radial[1] / 2.0
+                            + st * magnet_width * tangent[1] / 2.0
+                        )
+                        corners.append((x, y, z))
+
+                pts = list(range(point_tag, point_tag + 8))
+                point_tag += 8
+                for p, (x, y, z) in zip(pts, corners):
+                    lines.append(f'Point({p}) = {{{x},{y},{z},0.01}};')
+
+                line_defs = (
+                    (pts[0], pts[1]), (pts[1], pts[2]),
+                    (pts[2], pts[3]), (pts[3], pts[0]),
+                    (pts[4], pts[5]), (pts[5], pts[6]),
+                    (pts[6], pts[7]), (pts[7], pts[4]),
+                    (pts[0], pts[4]), (pts[1], pts[5]),
+                    (pts[2], pts[6]), (pts[3], pts[7]),
                 )
+                lns = list(range(line_tag, line_tag + 12))
+                line_tag += 12
+                for ln, (p0, p1) in zip(lns, line_defs):
+                    lines.append(f'Line({ln}) = {{{p0},{p1}}};')
+
+                surface_loops = (
+                    (lns[0], lns[1], lns[2], lns[3]),
+                    (lns[4], lns[5], lns[6], lns[7]),
+                    (lns[0], lns[9], -lns[4], -lns[8]),
+                    (lns[1], lns[10], -lns[5], -lns[9]),
+                    (lns[2], lns[11], -lns[6], -lns[10]),
+                    (lns[3], lns[8], -lns[7], -lns[11]),
+                )
+                surfs = list(range(surface_tag, surface_tag + 6))
+                surface_tag += 6
+                for surf, loop in zip(surfs, surface_loops):
+                    lines.append(f'Curve Loop({loop_tag}) = {{{",".join(map(str, loop))}}};')
+                    lines.append(f'Plane Surface({surf}) = {{{loop_tag}}};')
+                    loop_tag += 1
+
+                lines.append(f'Surface Loop({loop_tag}) = {{{",".join(map(str, surfs))}}};')
+                lines.append(f'Volume({tag}) = {{{loop_tag}}};')
+                loop_tag += 1
 
                 magnet_ids.append(tag)
                 tag += 1
 
-            size = radius * 2 + length
+            outer_r = ring_radius + magnet_depth / 2.0
+            size = outer_r + magnet_length + 0.2
 
         else:
             raise ValueError(f"Unknown magnet type: {mtype}")
 
         # =====================================================
-        # AIR BOX (UNCHANGED)
+        # AIR BOX
         # =====================================================
         a = size + air_padding
         lines.append(f'Box(1000) = {{ {-a},{-a},{-a},{2*a},{2*a},{2*a} }};')
@@ -513,7 +759,7 @@ class Magnet:
             air_id = 1000
 
         # =====================================================
-        # ✅ SAFE DSV REFINEMENT (does NOT break volumes)
+        # FIELD
         # =====================================================
         lines.append('Field[1] = Ball;')
         lines.append('Field[1].XCenter = 0;')
@@ -522,28 +768,29 @@ class Magnet:
         lines.append('Field[1].Radius = 0.05;')
         lines.append('Field[1].VIn = 0.003;')
         lines.append('Field[1].VOut = 0.05;')
-
         lines.append('Background Field = 1;')
 
         # =====================================================
-        # PHYSICAL GROUPS (UNCHANGED)
+        # PHYSICAL GROUPS (CRITICAL FIX: ALWAYS AFTER GEOMETRY IS FINAL)
         # =====================================================
         lines.append(f'Physical Volume("Air") = {{{air_id}}};')
 
         if magnet_ids:
-            lines.append(f'Physical Volume("Magnets") = {{{",".join(map(str, magnet_ids))}}};')
+            if mtype == "halbach":
+                for i, mid in enumerate(magnet_ids):
+                    lines.append(f'Physical Volume("Magnet_{i:02d}") = {{{mid}}};')
+            else:
+                lines.append(f'Physical Volume("Magnets") = {{{",".join(map(str, magnet_ids))}}};')
 
         if steel_ids:
             lines.append(f'Physical Volume("Steel_Parts") = {{{",".join(map(str, steel_ids))}}};')
 
-        lines.append("Coherence;")
+        if mtype != "halbach":
+            lines.append("Coherence;")
+
 
         txt = "\n".join(lines)
 
-        
-
-        # Create folder if it doesn't exist
-        
         folder = os.path.dirname(filename)
         if folder and not os.path.exists(folder):
             os.makedirs(folder)
@@ -553,5 +800,3 @@ class Magnet:
 
         print(f"[Magnet] GEO exported: {filename}")
         return filename
-
-    
