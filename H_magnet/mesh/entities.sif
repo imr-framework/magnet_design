@@ -1,0 +1,13 @@
+!------ Skeleton for body section -----
+Body 1
+  Name = Air
+End
+
+Body 2
+  Name = Magnets
+End
+
+Body 3
+  Name = Steel_Parts
+End
+

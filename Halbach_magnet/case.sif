@@ -1,0 +1,503 @@
+Header
+    Mesh DB "." "mesh"
+    End
+
+    Simulation
+    Max Output Level = 5
+    Coordinate System = Cartesian
+    Simulation Type = Steady State
+    Steady State Max Iterations = 1
+    Output Intervals = 1
+    Post File = "case.vtu"
+    End
+
+    Constants
+    Permeability of Vacuum = 1.25663706e-06
+    End
+
+    !--- Bodies ---
+
+    Body 1
+    Name = "Air"
+    Target Bodies(1) = 1
+    Equation = 1
+    Material = 1
+    End
+Body 2
+    Name = "Magnet_00"
+    Target Bodies(1) = 2
+    Equation = 1
+    Material = 2
+    End
+Body 3
+    Name = "Magnet_01"
+    Target Bodies(1) = 3
+    Equation = 1
+    Material = 3
+    End
+Body 4
+    Name = "Magnet_02"
+    Target Bodies(1) = 4
+    Equation = 1
+    Material = 4
+    End
+Body 5
+    Name = "Magnet_03"
+    Target Bodies(1) = 5
+    Equation = 1
+    Material = 5
+    End
+Body 6
+    Name = "Magnet_04"
+    Target Bodies(1) = 6
+    Equation = 1
+    Material = 6
+    End
+Body 7
+    Name = "Magnet_05"
+    Target Bodies(1) = 7
+    Equation = 1
+    Material = 7
+    End
+Body 8
+    Name = "Magnet_06"
+    Target Bodies(1) = 8
+    Equation = 1
+    Material = 8
+    End
+Body 9
+    Name = "Magnet_07"
+    Target Bodies(1) = 9
+    Equation = 1
+    Material = 9
+    End
+Body 10
+    Name = "Magnet_08"
+    Target Bodies(1) = 10
+    Equation = 1
+    Material = 10
+    End
+Body 11
+    Name = "Magnet_09"
+    Target Bodies(1) = 11
+    Equation = 1
+    Material = 11
+    End
+Body 12
+    Name = "Magnet_10"
+    Target Bodies(1) = 12
+    Equation = 1
+    Material = 12
+    End
+Body 13
+    Name = "Magnet_11"
+    Target Bodies(1) = 13
+    Equation = 1
+    Material = 13
+    End
+Body 14
+    Name = "Magnet_12"
+    Target Bodies(1) = 14
+    Equation = 1
+    Material = 14
+    End
+Body 15
+    Name = "Magnet_13"
+    Target Bodies(1) = 15
+    Equation = 1
+    Material = 15
+    End
+Body 16
+    Name = "Magnet_14"
+    Target Bodies(1) = 16
+    Equation = 1
+    Material = 16
+    End
+Body 17
+    Name = "Magnet_15"
+    Target Bodies(1) = 17
+    Equation = 1
+    Material = 17
+    End
+Body 18
+    Name = "Magnet_16"
+    Target Bodies(1) = 18
+    Equation = 1
+    Material = 18
+    End
+Body 19
+    Name = "Magnet_17"
+    Target Bodies(1) = 19
+    Equation = 1
+    Material = 19
+    End
+Body 20
+    Name = "Magnet_18"
+    Target Bodies(1) = 20
+    Equation = 1
+    Material = 20
+    End
+Body 21
+    Name = "Magnet_19"
+    Target Bodies(1) = 21
+    Equation = 1
+    Material = 21
+    End
+Body 22
+    Name = "Magnet_20"
+    Target Bodies(1) = 22
+    Equation = 1
+    Material = 22
+    End
+Body 23
+    Name = "Magnet_21"
+    Target Bodies(1) = 23
+    Equation = 1
+    Material = 23
+    End
+Body 24
+    Name = "Magnet_22"
+    Target Bodies(1) = 24
+    Equation = 1
+    Material = 24
+    End
+Body 25
+    Name = "Magnet_23"
+    Target Bodies(1) = 25
+    Equation = 1
+    Material = 25
+    End
+Body 26
+    Name = "Magnet_24"
+    Target Bodies(1) = 26
+    Equation = 1
+    Material = 26
+    End
+Body 27
+    Name = "Magnet_25"
+    Target Bodies(1) = 27
+    Equation = 1
+    Material = 27
+    End
+Body 28
+    Name = "Magnet_26"
+    Target Bodies(1) = 28
+    Equation = 1
+    Material = 28
+    End
+Body 29
+    Name = "Magnet_27"
+    Target Bodies(1) = 29
+    Equation = 1
+    Material = 29
+    End
+Body 30
+    Name = "Magnet_28"
+    Target Bodies(1) = 30
+    Equation = 1
+    Material = 30
+    End
+Body 31
+    Name = "Magnet_29"
+    Target Bodies(1) = 31
+    Equation = 1
+    Material = 31
+    End
+Body 32
+    Name = "Magnet_30"
+    Target Bodies(1) = 32
+    Equation = 1
+    Material = 32
+    End
+Body 33
+    Name = "Magnet_31"
+    Target Bodies(1) = 33
+    Equation = 1
+    Material = 33
+    End
+
+    !--- Solvers ---
+
+    Equation 1
+    Name = "MagneticEquations"
+    Active Solvers(2) = 1 2
+    End
+
+    Solver 1
+    Equation = "MGDynamics"
+    Procedure = "MagnetoDynamics" "WhitneyAVSolver"
+    Variable = AV
+
+    Nonlinear System Max Iterations = 50
+    Nonlinear System Convergence Tolerance = 1e-6
+    Newton-Raphson Iteration = Logical True
+
+    Linear System Solver = Iterative
+    Linear System Iterative Method = GCR
+    Linear System GCR Restart = 100
+    Linear System Preconditioning = ILU2
+    Linear System Convergence Tolerance = 1.0e-7
+    Linear System Max Iterations = 2000
+
+    Fix Input Current Density = Logical True
+    Edge Basis = Logical True
+    End
+
+    Solver 2
+    Equation = "MGDynamicsCalc"
+    Procedure = "MagnetoDynamics" "MagnetoDynamicsCalcFields"
+    Potential Variable = AV
+
+    Calculate Magnetic Field Strength = Logical True
+    Calculate Magnetic Flux Density = Logical True
+
+    Linear System Solver = Iterative
+    Linear System Iterative Method = CG
+    Linear System Preconditioning = ILU0
+    Linear System Convergence Tolerance = 1.0e-8
+    Linear System Max Iterations = 300
+    End
+
+    !--- Body Forces ---
+
+    ! Permanent magnetization is defined in Material blocks.
+
+    !--- Materials ---
+
+    Material 1
+    Name = "Air"
+    Relative Permeability = 1.0
+    End
+Material 2
+    Name = "Permanent_Magnet_00"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 1154000.0
+    Magnetization 2 = Real 0.0
+    Magnetization 3 = Real 0.0
+    End
+Material 3
+    Name = "Permanent_Magnet_01"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 1066156.9805180249
+    Magnetization 2 = Real -441616.6809493136
+    Magnetization 3 = Real 0.0
+    End
+Material 4
+    Name = "Permanent_Magnet_02"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 816001.2254892759
+    Magnetization 2 = Real -816001.2254892758
+    Magnetization 3 = Real 0.0
+    End
+Material 5
+    Name = "Permanent_Magnet_03"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 441616.6809493137
+    Magnetization 2 = Real -1066156.9805180249
+    Magnetization 3 = Real 0.0
+    End
+Material 6
+    Name = "Permanent_Magnet_04"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 7.066212031080228e-11
+    Magnetization 2 = Real -1154000.0
+    Magnetization 3 = Real 0.0
+    End
+Material 7
+    Name = "Permanent_Magnet_05"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -441616.68094931357
+    Magnetization 2 = Real -1066156.9805180249
+    Magnetization 3 = Real 0.0
+    End
+Material 8
+    Name = "Permanent_Magnet_06"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -816001.2254892758
+    Magnetization 2 = Real -816001.2254892759
+    Magnetization 3 = Real 0.0
+    End
+Material 9
+    Name = "Permanent_Magnet_07"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -1066156.9805180249
+    Magnetization 2 = Real -441616.68094931374
+    Magnetization 3 = Real 0.0
+    End
+Material 10
+    Name = "Permanent_Magnet_08"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -1154000.0
+    Magnetization 2 = Real -1.4132424062160457e-10
+    Magnetization 3 = Real 0.0
+    End
+Material 11
+    Name = "Permanent_Magnet_09"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -1066156.980518025
+    Magnetization 2 = Real 441616.6809493135
+    Magnetization 3 = Real 0.0
+    End
+Material 12
+    Name = "Permanent_Magnet_10"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -816001.225489276
+    Magnetization 2 = Real 816001.2254892758
+    Magnetization 3 = Real 0.0
+    End
+Material 13
+    Name = "Permanent_Magnet_11"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -441616.68094931426
+    Magnetization 2 = Real 1066156.9805180246
+    Magnetization 3 = Real 0.0
+    End
+Material 14
+    Name = "Permanent_Magnet_12"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -2.1198636093240683e-10
+    Magnetization 2 = Real 1154000.0
+    Magnetization 3 = Real 0.0
+    End
+Material 15
+    Name = "Permanent_Magnet_13"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 441616.68094931386
+    Magnetization 2 = Real 1066156.9805180249
+    Magnetization 3 = Real 0.0
+    End
+Material 16
+    Name = "Permanent_Magnet_14"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 816001.2254892756
+    Magnetization 2 = Real 816001.225489276
+    Magnetization 3 = Real 0.0
+    End
+Material 17
+    Name = "Permanent_Magnet_15"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 1066156.9805180246
+    Magnetization 2 = Real 441616.6809493143
+    Magnetization 3 = Real 0.0
+    End
+Material 18
+    Name = "Permanent_Magnet_16"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 1154000.0
+    Magnetization 2 = Real 2.8264848124320914e-10
+    Magnetization 3 = Real 0.0
+    End
+Material 19
+    Name = "Permanent_Magnet_17"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 1066156.9805180249
+    Magnetization 2 = Real -441616.6809493138
+    Magnetization 3 = Real 0.0
+    End
+Material 20
+    Name = "Permanent_Magnet_18"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 816001.225489276
+    Magnetization 2 = Real -816001.2254892756
+    Magnetization 3 = Real 0.0
+    End
+Material 21
+    Name = "Permanent_Magnet_19"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 441616.6809493144
+    Magnetization 2 = Real -1066156.9805180246
+    Magnetization 3 = Real 0.0
+    End
+Material 22
+    Name = "Permanent_Magnet_20"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 3.533106015540114e-10
+    Magnetization 2 = Real -1154000.0
+    Magnetization 3 = Real 0.0
+    End
+Material 23
+    Name = "Permanent_Magnet_21"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -441616.68094931374
+    Magnetization 2 = Real -1066156.9805180249
+    Magnetization 3 = Real 0.0
+    End
+Material 24
+    Name = "Permanent_Magnet_22"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -816001.2254892748
+    Magnetization 2 = Real -816001.2254892769
+    Magnetization 3 = Real 0.0
+    End
+Material 25
+    Name = "Permanent_Magnet_23"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -1066156.9805180244
+    Magnetization 2 = Real -441616.68094931444
+    Magnetization 3 = Real 0.0
+    End
+Material 26
+    Name = "Permanent_Magnet_24"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -1154000.0
+    Magnetization 2 = Real -4.2397272186481366e-10
+    Magnetization 3 = Real 0.0
+    End
+Material 27
+    Name = "Permanent_Magnet_25"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -1066156.9805180249
+    Magnetization 2 = Real 441616.6809493137
+    Magnetization 3 = Real 0.0
+    End
+Material 28
+    Name = "Permanent_Magnet_26"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -816001.2254892755
+    Magnetization 2 = Real 816001.2254892762
+    Magnetization 3 = Real 0.0
+    End
+Material 29
+    Name = "Permanent_Magnet_27"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -441616.6809493145
+    Magnetization 2 = Real 1066156.9805180244
+    Magnetization 3 = Real 0.0
+    End
+Material 30
+    Name = "Permanent_Magnet_28"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real -4.946348421756159e-10
+    Magnetization 2 = Real 1154000.0
+    Magnetization 3 = Real 0.0
+    End
+Material 31
+    Name = "Permanent_Magnet_29"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 441616.6809493136
+    Magnetization 2 = Real 1066156.9805180249
+    Magnetization 3 = Real 0.0
+    End
+Material 32
+    Name = "Permanent_Magnet_30"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 816001.2254892747
+    Magnetization 2 = Real 816001.2254892769
+    Magnetization 3 = Real 0.0
+    End
+Material 33
+    Name = "Permanent_Magnet_31"
+    Relative Permeability = 1.05
+    Magnetization 1 = Real 1066156.9805180244
+    Magnetization 2 = Real 441616.68094931456
+    Magnetization 3 = Real 0.0
+    End
+
+    !--- Boundary Conditions ---
+
+    Boundary Condition 1
+    Name = "FarField"
+    Target Boundaries(1) = 1
+    AV = Real 0.0
+    End
+    

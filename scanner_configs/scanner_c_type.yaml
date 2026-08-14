@@ -1,0 +1,149 @@
+openmrd_version: '0.1'
+metadata:
+  name: C-Type MRI
+  organization: DIY MRI
+  license: MIT
+  contributors:
+  - Researcher1
+  - Engineer1
+  created: '2026-01-01'
+  description: Parametric MRI scanner (SI units)
+coordinate_system:
+  convention: RAS
+  units: SI
+  scanner_to_lab_transform:
+  - 1
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1
+  - 0
+  - 0
+  - 0
+  - 0
+  - 1
+subsystems:
+  magnet:
+    type: c_type
+    b0_t: 0.35
+    homogeneity_ppm_roi_mm:
+      ppm: 200.0
+      roi_m: 0.07
+    shim_order_supported: 0
+    geometry:
+      m_dia: 0.2032
+      m_thick: 0.0508
+      pole_thick: 0.0508
+      gap: 0.285
+      yoke_w: 0.3
+      yoke_t: 0.08
+    materials:
+    - Air
+    - Permanent_Magnet
+    - Steel_1018
+    magnetization:
+      direction:
+      - 0.0
+      - 0.0
+      - 1.0
+      magnitude: 1154000.0
+    files: {}
+  gradients:
+    form_factor: biplanar
+    axes:
+      x:
+        gmax_Tpm: 0.025
+        slew_Tpm_s: 35.0
+        resistance_ohm: 2.5
+        inductance_H: 0.0052
+        cooling: air
+        dqdt_limits_T_s: null
+        files: {}
+      y:
+        gmax_Tpm: 0.025
+        slew_Tpm_s: 35.0
+        resistance_ohm: 2.5
+        inductance_H: 0.0052
+        cooling: air
+        dqdt_limits_T_s: null
+        files: {}
+      z:
+        gmax_Tpm: 0.02
+        slew_Tpm_s: 30.0
+        resistance_ohm: 3.0
+        inductance_H: 0.0061
+        cooling: air
+        dqdt_limits_T_s: null
+        files: {}
+    files: {}
+  rf:
+    tx:
+      type: solenoid
+      f0_hz: 11500000.0
+      q_factor: 100.0
+      impedance_ohm: 50.0
+      pmax_w: null
+      s_params_file: null
+      match_network: null
+      files: {}
+    rx:
+      type: solenoid
+      f0_hz: 11500000.0
+      q_factor: 150.0
+      impedance_ohm: 50.0
+      pmax_w: null
+      s_params_file: null
+      match_network: null
+      files: {}
+    shielding: null
+  spectrometer:
+    model: RedPitaya-122
+    sampling_rate_hz: 122000000.0
+    bit_depth: 16
+    max_tx_freq_hz: 50000000.0
+    files: {}
+  console:
+    os: Linux
+    api: Python gRPC
+    pulseq_support: true
+    latency_ms: 3.0
+  recon_pipeline:
+    openmrd_version: '0.1'
+    metadata:
+      name: C-Type MRI
+      organization: DIY MRI
+      license: MIT
+      contributors:
+      - Researcher1
+      - Engineer1
+      created: '2026-01-01'
+      description: Parametric MRI scanner (SI units)
+    coordinate_system:
+      convention: RAS
+      units: SI
+      scanner_to_lab_transform:
+      - 1
+      - 0
+      - 0
+      - 0
+      - 0
+      - 1
+      - 0
+      - 0
+      - 0
+      - 0
+      - 1
+      - 0
+      - 0
+      - 0
+      - 0
+      - 1
+    reconstruction_parameters:
+      algorithm: GRAPPA
+      acceleration_factor: 2
