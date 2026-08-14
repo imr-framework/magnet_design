@@ -40,7 +40,7 @@ subsystems:
       m_dia: 0.2032
       m_thick: 0.0508
       pole_thick: 0.0508
-      gap: 0.11
+      gap: 0.285
       yoke_w: 0.3
       yoke_t: 0.08
     materials:

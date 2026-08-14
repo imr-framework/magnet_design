@@ -392,15 +392,25 @@ class PostProcess:
         # -----------------------------------------
         # AXES + GRID
         # -----------------------------------------
-        p.add_axes()
+        # p.add_axes()
 
         p.show_bounds(
             grid="front",
             location="outer",
             all_edges=True,
-            xlabel="X",
-            ylabel="Y",
-            zlabel="Z"
+
+            show_xlabels=False,
+            show_ylabels=False,
+            show_zlabels=False,
+
+
+            # xlabel="X",
+            # ylabel="Y",
+            # zlabel="Z"
+
+            xtitle= "",
+            ytitle= "",
+            ztitle= "",
         )
 
         # -----------------------------------------

@@ -52,6 +52,6 @@ pp = PostProcess(
     mesh_file = os.path.join(out_dir, msh_file),
 ).load().load_sif()
 
-pp.define_dsv(radius=0.05, center = [0.0, 0.0, 0.0], center_mode="none") # Adjust radius and center as needed
+pp.define_dsv(radius=0.1, center = [0.0, 0.0, 0.0], center_mode="none") # Adjust radius and center as needed
 pp.analyze("B")
 pp.visualize("B", mode="dsv_with_magnet")
